@@ -1,5 +1,6 @@
 const changeCase = require('./changeCase')
 const getModelResponse = require('./getModelResponse')
+const { sanitizeModelOutput } = require('./modelUtils')
 const fs = require('fs').promises
 const path = require('path')
 
@@ -35,7 +36,8 @@ module.exports = async options => {
     useDescription, 
     useKeywords, 
     useCategories,
-    categoriesConfig 
+    categoriesConfig,
+    images
   } = options
 
   try {
@@ -164,6 +166,16 @@ module.exports = async options => {
       promptLines.push('', 'Content:', content)
     }
 
+    if (images && images.length > 0) {
+      promptLines.push(
+        '',
+        'Image/OCR guidance:',
+        '- Analyze the attached image, preview, or frame directly.',
+        '- If readable text is visible, use that OCR evidence as the primary source for naming or metadata.',
+        '- Do not mention that OCR or image analysis was performed.'
+      )
+    }
+
     if (customPrompt) {
       promptLines.push('', 'Custom instructions:', customPrompt)
     }
@@ -191,14 +203,15 @@ module.exports = async options => {
     }
 
     const modelResult = await getModelResponse({ ...options, prompt })
+    const cleanModelResult = sanitizeModelOutput(modelResult)
     
     if (useKeywords || useDescription || useCategories) {
       // For keywords and description modes, return the full text without character limit or case conversion
-      return modelResult.trim()
+      return cleanModelResult.trim()
     } else {
       // For filename mode, process as before
       const maxChars = chars + 10
-      const text = modelResult.trim().slice(-maxChars)
+      const text = cleanModelResult.trim().slice(-maxChars)
       
       const filename = await changeCase({ text, _case })
       

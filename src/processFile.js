@@ -81,6 +81,16 @@ const isNonEmptyString = (value) => {
   return typeof value === 'string' && value.trim().length > 0
 }
 
+const getPdfText = (pdfContent) => {
+  return [pdfContent?.firstContent, pdfContent?.fullText]
+    .find(value => isNonEmptyString(value)) || ''
+}
+
+const hasUsablePdfMetadata = (metadata = {}) => {
+  return Object.entries(metadata)
+    .some(([key, value]) => key !== 'pageCount' && isNonEmptyString(value))
+}
+
 /**
  * Set Finder comment/description for a file using AppleScript
  *
@@ -345,26 +355,52 @@ module.exports = async options => {
     } else if (isPdf({ ext })) {
       // For PDF files, read content and metadata with enhanced PDF processing
       const pdfContent = await readFileContent({ filePath })
+      const pdfMetadata = pdfContent?.metadata || {}
+      const pdfText = getPdfText(pdfContent)
+      const shouldGeneratePdfPreview = pdfText.trim().length < 60
 
-      if (!pdfContent || (!pdfContent.firstContent && Object.keys(pdfContent.metadata).length === 0)) {
+      if (shouldGeneratePdfPreview) {
+        console.log(`📸 Generating high-resolution PDF preview for OCR: ${relativeFilePath}`)
+        try {
+          const thumbnailPath = await generateThumbnail({
+            filePath,
+            size: 2000,
+            timeout: 15000
+          })
+
+          if (thumbnailPath) {
+            images.push(thumbnailPath)
+            thumbnailOutputDir = path.dirname(thumbnailPath)
+            console.log(`🟢 Generated PDF preview for OCR: ${thumbnailPath}`)
+          }
+        } catch (thumbError) {
+          console.log(`⚠️ PDF preview generation failed: ${thumbError.message}`)
+        }
+      }
+
+      if (!pdfText && !hasUsablePdfMetadata(pdfMetadata) && images.length === 0) {
         console.log(`🔴 No PDF content or metadata: ${relativeFilePath}`)
         return
       }
 
       // Create a specific PDF prompt including metadata, with safe string handling
-      const metadataStr = Object.entries(pdfContent.metadata)
+      const metadataStr = Object.entries(pdfMetadata)
         .filter(([_, value]) => isNonEmptyString(value))
         .map(([key, value]) => `${key}: ${value}`)
         .join('\n')
 
-      pdfPrompt = `This is a PDF document with ${pdfContent.metadata.pageCount || 'multiple'} pages.\n`
+      pdfPrompt = `This is a PDF document with ${pdfMetadata.pageCount || 'multiple'} pages.\n`
+
+      if (images.length > 0 && shouldGeneratePdfPreview) {
+        pdfPrompt += 'The PDF may be scanned or image-based. Use the attached PDF preview for OCR and document understanding.\n\n'
+      }
 
       if (metadataStr) {
         pdfPrompt += `PDF Metadata:\n${metadataStr}\n\n`
       }
 
       // Use the first content section of the PDF as the main content
-      content = pdfContent.firstContent || pdfContent.fullText
+      content = pdfText
     } else if (isAffinityFile({ ext })) {
       // For Affinity files, extract a thumbnail for analysis
       const _extractedAffinityThumbnail = await extractAffinityThumbnail({ filePath })

@@ -74,10 +74,10 @@ ai-renamer /path
 
 ## Ollama Usage
 
-Ollama is the default provider so you don't have to do anything. You can just run `npx ai-renamer /images`. At the first launch it will try to auto-select the Llava model but if it couldn't do that you can specify the model.
+Ollama is the default provider so you don't have to do anything. You can just run `npx ai-renamer /images`. At the first launch it will try to auto-select `gemma4:12b` for strong image and OCR support, then fall back to other installed models. You can also specify the model manually.
 
 ```bash
-npx ai-renamer /path --provider=ollama --model=llava:13b
+npx ai-renamer /path --provider=ollama --model=gemma4:12b
 ```
 
 ## LM Studio Usage
@@ -120,8 +120,8 @@ Options:
                                 provider                                [string]
   -u, --base-url                Set the API base URL (e.g.
                                 http://127.0.0.1:11434 for ollama)      [string]
-  -m, --model                   Set the model to use (e.g. gemma2, llama3,
-                                gpt-4o)                                 [string]
+  -m, --model                   Set the model to use (e.g. gemma4:12b, gemma2,
+                                llama3, gpt-4o)                         [string]
   -f, --frames                  Set the maximum number of frames to extract from
                                 videos (e.g. 3, 5, 10)                  [number]
   -c, --case                    Set the case style (e.g. camelCase, pascalCase,

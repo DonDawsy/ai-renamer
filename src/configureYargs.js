@@ -46,7 +46,7 @@ module.exports = async () => {
     .option('model', {
       alias: 'm',
       type: 'string',
-      description: 'Set the model to use (e.g. gemma2, llama3, gpt-4o)'
+      description: 'Set the model to use (e.g. gemma4:12b, gemma2, llama3, gpt-4o)'
     })
     .option('frames', {
       alias: 'f',

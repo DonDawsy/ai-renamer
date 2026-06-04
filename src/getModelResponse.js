@@ -1,7 +1,17 @@
 const fs = require('fs')
 const axios = require('axios')
+const { isGemma4Model } = require('./modelUtils')
 
-const ollamaApis = async ({ model, prompt, images, baseURL }) => {
+const encodeImages = async images => {
+  if (!images || images.length === 0) return []
+
+  return Promise.all(images.map(async imagePath => {
+    const imageData = await fs.promises.readFile(imagePath)
+    return imageData.toString('base64')
+  }))
+}
+
+const ollamaGenerateApis = async ({ model, prompt, images, baseURL }) => {
   try {
     const url = `${baseURL}/api/generate`
 
@@ -12,10 +22,7 @@ const ollamaApis = async ({ model, prompt, images, baseURL }) => {
     }
 
     if (images && images.length > 0) {
-      data.images = await Promise.all(images.map(async imagePath => {
-        const imageData = await fs.promises.readFile(imagePath)
-        return imageData.toString('base64')
-      }))
+      data.images = await encodeImages(images)
     }
 
     const apiResult = await axios({
@@ -29,6 +36,47 @@ const ollamaApis = async ({ model, prompt, images, baseURL }) => {
   } catch (err) {
     throw new Error(err?.response?.data?.error?.message || err?.response?.data?.error || err.message)
   }
+}
+
+const ollamaChatApis = async ({ model, prompt, images, baseURL }) => {
+  try {
+    const url = `${baseURL}/api/chat`
+    const message = {
+      role: 'user',
+      content: prompt
+    }
+
+    const encodedImages = await encodeImages(images)
+    if (encodedImages.length > 0) {
+      message.images = encodedImages
+    }
+
+    const data = {
+      model,
+      messages: [message],
+      stream: false,
+      think: false
+    }
+
+    const apiResult = await axios({
+      url,
+      data,
+      method: 'post',
+      headers: { 'Content-Type': 'application/json' }
+    })
+
+    return apiResult.data.message?.content || ''
+  } catch (err) {
+    throw new Error(err?.response?.data?.error?.message || err?.response?.data?.error || err.message)
+  }
+}
+
+const ollamaApis = async options => {
+  if (isGemma4Model(options.model)) {
+    return ollamaChatApis(options)
+  }
+
+  return ollamaGenerateApis(options)
 }
 
 const openaiApis = async ({ model, prompt, images, apiKey, baseURL }) => {

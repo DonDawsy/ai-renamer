@@ -64,6 +64,8 @@ const filterModelNames = arr => {
 
 const chooseModel = ({ models }) => {
   const preferredModels = [
+    'gemma4:12b',
+    'gemma4',
     'llava',
     'llama',
     'gemma',
@@ -98,3 +100,6 @@ module.exports = async options => {
     throw new Error(err.message)
   }
 }
+
+module.exports.chooseModel = chooseModel
+module.exports.filterModelNames = filterModelNames
