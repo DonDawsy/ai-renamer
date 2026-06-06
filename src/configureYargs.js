@@ -78,6 +78,11 @@ module.exports = async () => {
       type: 'string',
       description: 'Add a custom prompt to the LLM (e.g. "Only describe the background")'
     })
+    .option('thinking', {
+      alias: 't',
+      type: 'string',
+      description: 'Set model thinking when supported (e.g. true, false, low, medium, high)'
+    })
     .option('description', {
       alias: 'd',
       type: 'boolean',
@@ -146,6 +151,11 @@ module.exports = async () => {
 
   if (argv['custom-prompt']) {
     config.defaultCustomPrompt = argv['custom-prompt']
+    await saveConfig({ config })
+  }
+
+  if (argv.thinking !== undefined) {
+    config.defaultThinking = argv.thinking
     await saveConfig({ config })
   }
 

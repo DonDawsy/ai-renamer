@@ -1,6 +1,6 @@
 const fs = require('fs')
 const axios = require('axios')
-const { isGemma4Model } = require('./modelUtils')
+const { isGemma4Model, normalizeThinkingOption } = require('./modelUtils')
 
 const encodeImages = async images => {
   if (!images || images.length === 0) return []
@@ -11,14 +11,15 @@ const encodeImages = async images => {
   }))
 }
 
-const ollamaGenerateApis = async ({ model, prompt, images, baseURL }) => {
+const ollamaGenerateApis = async ({ model, prompt, images, baseURL, thinking }) => {
   try {
     const url = `${baseURL}/api/generate`
 
     const data = {
       model,
       prompt,
-      stream: false
+      stream: false,
+      think: normalizeThinkingOption(thinking)
     }
 
     if (images && images.length > 0) {
@@ -38,7 +39,7 @@ const ollamaGenerateApis = async ({ model, prompt, images, baseURL }) => {
   }
 }
 
-const ollamaChatApis = async ({ model, prompt, images, baseURL }) => {
+const ollamaChatApis = async ({ model, prompt, images, baseURL, thinking }) => {
   try {
     const url = `${baseURL}/api/chat`
     const message = {
@@ -55,7 +56,7 @@ const ollamaChatApis = async ({ model, prompt, images, baseURL }) => {
       model,
       messages: [message],
       stream: false,
-      think: false
+      think: normalizeThinkingOption(thinking)
     }
 
     const apiResult = await axios({

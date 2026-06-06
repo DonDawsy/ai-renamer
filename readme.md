@@ -80,6 +80,18 @@ Ollama is the default provider so you don't have to do anything. You can just ru
 npx ai-renamer /path --provider=ollama --model=gemma4:12b
 ```
 
+Enable thinking for supported Ollama models when you want more consistent reasoning at the cost of speed:
+
+```bash
+npx ai-renamer /path --provider=ollama --model=gemma4:12b --thinking=true
+```
+
+Some models accept thinking levels:
+
+```bash
+npx ai-renamer /path --provider=ollama --model=gpt-oss --thinking=high
+```
+
 ## LM Studio Usage
 
 You need to set the provider as `lm-studio` and it will auto-select the loaded model in LM Studio.
@@ -134,6 +146,8 @@ Options:
                                 (e.g: true, false)                      [string]
   -r, --custom-prompt           Add a custom prompt to the LLM (e.g. "Only
                                 describe the background")               [string]
+  -t, --thinking                Set model thinking when supported (e.g. true,
+                                false, low, medium, high)               [string]
 ```
 
 `ai-renamer` uses `change-case` library for case styling

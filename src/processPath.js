@@ -3,6 +3,7 @@ const fs = require('fs').promises
 const processFile = require('./processFile')
 const chooseModel = require('./chooseModel')
 const processDirectory = require('./processDirectory')
+const { normalizeThinkingOption } = require('./modelUtils')
 
 module.exports = async ({
   inputPath,
@@ -16,6 +17,7 @@ module.exports = async ({
   defaultProvider,
   defaultCustomPrompt,
   defaultIncludeSubdirectories,
+  defaultThinking,
   useDescription,
   useKeywords,
   useCategories,
@@ -62,6 +64,9 @@ module.exports = async ({
     if (customPrompt) {
       console.log(`⚪ Custom Prompt: ${customPrompt}`)
     }
+
+    const thinking = normalizeThinkingOption(defaultThinking)
+    console.log(`⚪ Thinking: ${thinking}`)
     
     if (useDescription) {
       console.log(`⚪ Mode: Setting Finder description instead of renaming`)
@@ -90,6 +95,7 @@ module.exports = async ({
       inputPath,
       includeSubdirectories,
       customPrompt,
+      thinking,
       useDescription,
       useKeywords,
       useCategories
